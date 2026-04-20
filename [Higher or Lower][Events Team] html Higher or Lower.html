@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BEST Valencia: Higher or Lower</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #111; color: white; overflow: hidden; position: relative; }
+        
+        .score-board { position: absolute; top: 20px; width: 100%; text-align: center; z-index: 10; font-size: 24px; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        .high-score-text { color: #f1c40f; margin-left: 20px; }
+        
+        .game-container { display: flex; height: 100vh; width: 100vw; position: relative; z-index: 5; }
+        
+        .panel { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; background-size: cover; background-position: center; transition: all 0.5s ease; }
+        .overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.6); z-index: 1; }
+        
+        .content { z-index: 2; text-align: center; padding: 20px; width: 100%; }
+        h1 { font-size: 3rem; margin-bottom: 10px; text-transform: uppercase; }
+        .stat { font-size: 4rem; font-weight: bold; color: #f1c40f; margin: 20px 0; }
+        .subtitle { font-size: 1.5rem; }
+        
+        .btn-container { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+        button { padding: 15px 30px; font-size: 1.2rem; font-weight: bold; cursor: pointer; border: 2px solid white; background: transparent; color: white; border-radius: 30px; transition: 0.3s; text-transform: uppercase; }
+        button:hover { background: white; color: black; }
+        .btn-higher:hover { background: #2ecc71; border-color: #2ecc71; color: white; }
+        .btn-lower:hover { background: #e74c3c; border-color: #e74c3c; color: white; }
+
+        .bottom-logo { position: absolute; bottom: 20px; z-index: 15; max-height: 80px; width: auto; opacity: 0.9; }
+        .connect-logo { left: 20px; }
+        .valencia-logo { right: 20px; }
+
+        .game-over { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 30; }
+        .game-over h2 { font-size: 4rem; color: #e74c3c; margin-bottom: 20px; text-align: center; }
+        .game-over p { font-size: 2rem; margin-bottom: 10px; text-align: center; }
+        .new-record-msg { color: #2ecc71; font-size: 2.5rem; font-weight: bold; display: none; margin-bottom: 20px; text-transform: uppercase; animation: pulse 1.5s infinite; text-align: center; }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* ====== OPTIMIZACIÓN PARA MÓVILES ====== */
+        @media (max-width: 768px) {
+            .game-container { flex-direction: column; }
+            .panel { min-height: 50vh; }
+            
+            /* Fondo oscuro para que el marcador siempre se lea */
+            .score-board { font-size: 16px; top: 0; padding: 10px 0; background: rgba(0,0,0,0.6); }
+            .high-score-text { margin-left: 10px; }
+            
+            .content { padding: 10px; padding-top: 30px; }
+            h1 { font-size: 1.8rem; margin-bottom: 5px; }
+            .subtitle { font-size: 1.1rem; }
+            .stat { font-size: 2.5rem; margin: 10px 0; }
+            
+            /* Botones en horizontal para ahorrar espacio vertical */
+            .btn-container { flex-direction: row; gap: 10px; margin-top: 10px; justify-content: center; }
+            button { padding: 10px 15px; font-size: 0.9rem; flex: 1; max-width: 160px; }
+            
+            /* Logos más pequeños y ajustados a los bordes */
+            .bottom-logo { max-height: 35px; bottom: 10px; opacity: 0.7; }
+            .connect-logo { left: 10px; }
+            .valencia-logo { right: 10px; }
+
+            .game-over h2 { font-size: 2.5rem; }
+            .game-over p { font-size: 1.5rem; }
+            .new-record-msg { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="score-board">
+        Puntuación: <span id="score">0</span> 
+        <span class="high-score-text">🏆 Récord: <span id="high-score-display">0</span></span>
+    </div>
+
+    <img src="BEST Connect Original.png" alt="BEST Connect" class="bottom-logo connect-logo">
+    <img src="Best Valencia Original.png" alt="BEST Valencia" class="bottom-logo valencia-logo">
+
+    <div class="game-container">
+        <div class="panel" id="panel-left">
+            <div class="overlay"></div>
+            <div class="content">
+                <h1 id="name-left">-</h1>
+                <p class="subtitle">lleva en BEST Valencia...</p>
+                <div class="stat"><span id="stat-left">0</span> meses</div>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-right">
+            <div class="overlay"></div>
+            <div class="content">
+                <h1 id="name-right">-</h1>
+                <p class="subtitle">lleva en BEST Valencia...</p>
+                <div class="btn-container" id="buttons">
+                    <button class="btn-higher" onclick="checkGuess('higher')">MÁS ▲</button>
+                    <button class="btn-lower" onclick="checkGuess('lower')">MENOS ▼</button>
+                </div>
+                <div class="stat" id="stat-right" style="display:none;">
+                    <span id="stat-value-right">0</span> meses
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-over" id="game-over-screen">
+        <h2>¡Has fallado!</h2>
+        <div class="new-record-msg" id="new-record-msg">¡NUEVO RÉCORD! 🎉</div>
+        <p>Puntuación final: <span id="final-score">0</span></p>
+        <p style="color: #ccc; margin-bottom: 30px; font-size: 1.5rem;">Récord actual: <span id="final-highscore">0</span></p>
+        <button onclick="startGame()">Jugar de nuevo</button>
+    </div>
+
+    <script>
+        const defaultImg = "https://via.placeholder.com/800x1200/222/ffffff?text=BEST+Valencia";
+
+        const miembros = [
+            { nombre: "Ana", meses: 26, imagen: "Ana.png" },
+            { nombre: "Carlos", meses: 29, imagen: "Carlos.png" },
+            { nombre: "Panirene", meses: 43, imagen: "Panirene.png" },
+            { nombre: "Parri", meses: 37, imagen: "Parri.png" },
+            { nombre: "Choticas", meses: 25, imagen: "Choticas.png" },
+            { nombre: "Pepe", meses: 13, imagen: "Pepe.png" },
+            { nombre: "Julia", meses: 37, imagen: "Julia.png" },
+            { nombre: "Clara", meses: 22, imagen: "Clara Jara.png" },
+            { nombre: "Sofía Fernández", meses: 25, imagen: "Sofía Fernández.png" },
+            { nombre: "Sofía Martínez", meses: 16, imagen: "Sofía Martínez.png" },
+            { nombre: "Irene", meses: 34, imagen: "Irene.png" },
+            { nombre: "GusGus", meses: 41, imagen: "GusGus.png" },
+            { nombre: "María", meses: 30, imagen: "María.png" },
+            { nombre: "Lorena", meses: 49, imagen: "Lorena.png" },
+            { nombre: "GusPrim", meses: 27, imagen: "GusPrim.png" },
+            { nombre: "Pipe", meses: 38, imagen: "Pipe.png" },
+            { nombre: "Chris", meses: 43, imagen: "Chris.png" },
+            { nombre: "AleP", meses: 32, imagen: "AleP.png" },
+            { nombre: "Jorge", meses: 25, imagen: "Jorge.png" },
+            { nombre: "Pepelu", meses: 24, imagen: "Pepelu.png" },
+            { nombre: "Marcos", meses: 26, imagen: "Marcos.png" },
+            { nombre: "Aida", meses: 15, imagen: "Aida.png" },
+            { nombre: "Álvaro", meses: 10, imagen: "Álvaro.png" },
+            { nombre: "Lola", meses: 21, imagen: "Lola.png" },
+            { nombre: "Óscar", meses: 19, imagen: "Óscar.png" },
+            { nombre: "Rocío", meses: 19, imagen: "Rocío.png" },
+            { nombre: "Toni", meses: 11, imagen: "Toni.png" },
+            { nombre: "Isabelle", meses: 7, imagen: "Isabelle.png" },
+            { nombre: "Ismail", meses: 7, imagen: "Ismail.png" },
+            { nombre: "Alvarito", meses: 7, imagen: "Alvarito.png" },
+            { nombre: "Fidalgo", meses: 6, imagen: "Fidalgo.png" },
+            { nombre: "Sergi", meses: 6, imagen: "Sergi.png" },
+            { nombre: "Ysra", meses: 6, imagen: "Ysra.png" },
+            { nombre: "Balma", meses: 6, imagen: "Balma.png" },
+            { nombre: "Natalia", meses: 6, imagen: "Natalia.png" },
+            { nombre: "Claudia", meses: 5, imagen: "Claudia.png" },
+            { nombre: "Alba", meses: 19, imagen: "Alba.png" },
+            { nombre: "Aisha", meses: 6, imagen: "Aisha.png" },
+            { nombre: "Facundo", meses: 2, imagen: "Facundo.png" }
+        ];
+
+        let score = 0;
+        let highScore = localStorage.getItem('bestValenciaHighScore') || 0; 
+        let leftPerson, rightPerson;
+        let baraja = [];
+
+        document.getElementById('high-score-display').innerText = highScore;
+
+        function mezclarBaraja() {
+            baraja = [...miembros];
+            for (let i = baraja.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [baraja[i], baraja[j]] = [baraja[j], baraja[i]];
+            }
+        }
+
+        function getRandomPerson(exclude) {
+            if (baraja.length === 0) {
+                mezclarBaraja();
+            }
+
+            let personaElegida = baraja.pop();
+
+            if (exclude && personaElegida.nombre === exclude.nombre) {
+                baraja.unshift(personaElegida);
+                if(baraja.length > 0) {
+                     personaElegida = baraja.pop();
+                } else {
+                     mezclarBaraja();
+                     personaElegida = baraja.pop();
+                }
+            }
+            return personaElegida;
+        }
+
+        function updateUI() {
+            document.getElementById('name-left').innerText = leftPerson.nombre;
+            document.getElementById('stat-left').innerText = leftPerson.meses;
+            document.getElementById('panel-left').style.backgroundImage = `url('${leftPerson.imagen}')`;
+            document.getElementById('name-right').innerText = rightPerson.nombre;
+            document.getElementById('panel-right').style.backgroundImage = `url('${rightPerson.imagen}')`;
+            document.getElementById('stat-value-right').innerText = rightPerson.meses;
+            document.getElementById('buttons').style.display = 'flex';
+            document.getElementById('stat-right').style.display = 'none';
+        }
+
+        function checkGuess(guess) {
+            const isHigher = rightPerson.meses >= leftPerson.meses;
+            const isLower = rightPerson.meses <= leftPerson.meses;
+            let isCorrect = (guess === 'higher' && isHigher) || (guess === 'lower' && isLower);
+            document.getElementById('buttons').style.display = 'none';
+            document.getElementById('stat-right').style.display = 'block';
+            
+            setTimeout(() => {
+                if (isCorrect) {
+                    score++;
+                    document.getElementById('score').innerText = score;
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('bestValenciaHighScore', highScore);
+                        document.getElementById('high-score-display').innerText = highScore;
+                    }
+                    leftPerson = rightPerson;
+                    rightPerson = getRandomPerson(leftPerson);
+                    updateUI();
+                } else {
+                    gameOver();
+                }
+            }, 1200); 
+        }
+
+        function gameOver() {
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-highscore').innerText = highScore;
+            document.getElementById('new-record-msg').style.display = (score > 0 && score == highScore) ? 'block' : 'none';
+            document.getElementById('game-over-screen').style.display = 'flex';
+        }
+
+        function startGame() {
+            score = 0;
+            baraja = []; 
+            document.getElementById('score').innerText = score;
+            document.getElementById('game-over-screen').style.display = 'none';
+            
+            leftPerson = getRandomPerson(null);
+            rightPerson = getRandomPerson(leftPerson);
+            updateUI();
+        }
+
+        startGame();
+    </script>
+</body>
+</html>
